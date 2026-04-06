@@ -37,8 +37,14 @@ const Login: React.FC = () => {
           twoFactorEnabled: false,
           kycStatus: isAdminEmail ? "approved" : "none",
           createdAt: serverTimestamp(),
+          lastLoginAt: serverTimestamp(),
         });
-      } else if (isAdminEmail && userDoc.data()?.role !== "admin") {
+      } else {
+        // Update last login
+        await setDoc(doc(db, "users", user.uid), { lastLoginAt: serverTimestamp() }, { merge: true });
+      }
+      
+      if (isAdminEmail && userDoc.data()?.role !== "admin") {
         // Ensure the default admin always has the admin role
         await setDoc(doc(db, "users", user.uid), { role: "admin" }, { merge: true });
       }
@@ -64,6 +70,9 @@ const Login: React.FC = () => {
       const result = await signInWithEmailAndPassword(auth, email, password);
       const user = result.user;
       const isAdminEmail = user.email === "carlosmarcogps@goodwillminingllccompanyhotmail.org";
+      
+      // Update last login
+      await setDoc(doc(db, "users", user.uid), { lastLoginAt: serverTimestamp() }, { merge: true });
       
       const profileDoc = await getDoc(doc(db, "users", user.uid));
       let profile = profileDoc.data();

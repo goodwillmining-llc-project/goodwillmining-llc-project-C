@@ -11,14 +11,18 @@ import { usePrices } from "../lib/usePrices";
 import { Link } from "react-router-dom";
 import { loadStripe } from "@stripe/stripe-js";
 
+import { GoogleGenAI } from "@google/genai";
+
 const stripePromise = (import.meta as any).env.VITE_STRIPE_PUBLISHABLE_KEY 
   ? loadStripe((import.meta as any).env.VITE_STRIPE_PUBLISHABLE_KEY) 
   : null;
 
+const ai = new GoogleGenAI({ apiKey: (import.meta as any).env.VITE_GEMINI_API_KEY || "" });
+
 const InvestorPortal: React.FC = () => {
   const { user, profile } = useAuth();
   const prices = usePrices();
-  const [activeTab, setActiveTab] = useState<"deposit" | "withdraw" | "invest" | "sell" | "security" | "goals">("deposit");
+  const [activeTab, setActiveTab] = useState<"deposit" | "withdraw" | "invest" | "sell" | "security" | "goals" | "ai">("deposit");
   const [withdrawType, setWithdrawType] = useState<"balance" | "asset">("balance");
   const [selectedAsset, setSelectedAsset] = useState<string>("gold");
   const [selectedChartAsset, setSelectedChartAsset] = useState<string | null>(null);
@@ -46,6 +50,40 @@ const InvestorPortal: React.FC = () => {
   const [kycData, setKycData] = useState<any>(null);
   const [isNotifying, setIsNotifying] = useState(false);
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
+  
+  // AI Advisor State
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiResponse, setAiResponse] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const handleAiConsult = async () => {
+    if (!aiPrompt.trim()) return;
+    setAiLoading(true);
+    setAiResponse("");
+    try {
+      const model = "gemini-3-flash-preview";
+      const systemInstruction = `You are the Goodwill Mining Strategic Investment Advisor. 
+      You provide insights on mineral resources (Gold, Silver, Lithium, Copper, Platinum).
+      The user's current portfolio value is ${formatCurrency(totalPortfolioValue)}.
+      Their available balance is ${formatCurrency(profile.balance)}.
+      Their holdings include: ${holdings.map(h => `${h.quantity} ${h.assetType}`).join(", ")}.
+      Current market prices: ${JSON.stringify(prices)}.
+      Provide professional, strategic, and concise advice.`;
+
+      const response = await ai.models.generateContent({
+        model,
+        contents: aiPrompt,
+        config: { systemInstruction }
+      });
+
+      setAiResponse(response.text || "I'm sorry, I couldn't generate a response at this time.");
+    } catch (err: any) {
+      console.error("AI Error:", err);
+      setAiResponse("The AI Advisor is currently unavailable. Please ensure your GEMINI_API_KEY is configured.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   useEffect(() => {
     const queryParams = new URLSearchParams(window.location.search);
@@ -762,9 +800,56 @@ const InvestorPortal: React.FC = () => {
               >
                 Goals
               </button>
+              <button 
+                onClick={() => setActiveTab("ai")}
+                className={`pb-4 text-xs tracking-widest font-bold uppercase transition-all ${activeTab === "ai" ? "text-gold border-b-2 border-gold" : "text-stone-500 hover:text-white"}`}
+              >
+                AI Advisor
+              </button>
             </div>
 
             <div className="space-y-6">
+              {activeTab === "ai" && (
+                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                  <div className="p-6 bg-gold/5 border border-gold/10 rounded-sm">
+                    <h4 className="text-lg font-serif text-gold mb-2 italic">Strategic AI Advisor</h4>
+                    <p className="text-stone-400 text-xs leading-relaxed mb-4">
+                      Consult our Gemini-powered advisor for market insights, portfolio optimization, and strategic mineral resource analysis.
+                    </p>
+                    <div className="space-y-4">
+                      <textarea 
+                        value={aiPrompt}
+                        onChange={(e) => setAiPrompt(e.target.value)}
+                        placeholder="e.g., How should I diversify my portfolio given the current lithium price surge?"
+                        className="w-full bg-stone-900 border border-white/10 p-4 text-white text-sm focus:border-gold outline-none transition-all h-24 resize-none"
+                      />
+                      <button 
+                        onClick={handleAiConsult}
+                        disabled={aiLoading || !aiPrompt.trim()}
+                        className="w-full bg-gold text-stone-950 py-4 text-xs font-bold uppercase tracking-widest hover:bg-white transition-all disabled:opacity-50"
+                      >
+                        {aiLoading ? "Analyzing Market Data..." : "Consult Advisor"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {aiResponse && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="p-6 bg-stone-900 border border-white/5 rounded-sm"
+                    >
+                      <div className="flex items-center gap-2 mb-4">
+                        <Shield className="w-4 h-4 text-gold" />
+                        <span className="text-[10px] uppercase tracking-widest text-stone-500 font-bold">Advisor Insights</span>
+                      </div>
+                      <div className="text-sm text-stone-300 leading-relaxed whitespace-pre-wrap font-serif italic">
+                        {aiResponse}
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
+              )}
               {activeTab === "invest" || activeTab === "sell" ? (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -16,6 +16,7 @@
         "twoFactorSecret": { "type": "string" },
         "kycStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "none"] },
         "idMeVerified": { "type": "boolean" },
+        "lastLoginAt": { "type": "string", "format": "date-time" },
         "notificationPreferences": {
           "type": "object",
           "properties": {

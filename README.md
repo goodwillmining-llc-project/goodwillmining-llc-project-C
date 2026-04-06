@@ -8,6 +8,7 @@ Strategic mineral resources and investor portal for responsible extraction and i
 - **Asset Marketplace**: Securely invest in Gold, Lithium, Copper, Silver, and Platinum.
 - **Transaction History**: Sortable and filterable history of all deposits, withdrawals, and trades.
 - **Investment Goals**: Set and track financial objectives with real-time progress bars.
+- **AI Strategic Advisor**: Gemini-powered market analysis and portfolio optimization insights.
 - **Secure Deposits**: Integrated with Stripe for professional payment processing.
 - **KYC Verification**: Robust identity verification system for US citizens.
 - **Security**: Two-Factor Authentication (TOTP) and role-based access control.
@@ -48,8 +49,24 @@ Strategic mineral resources and investor portal for responsible extraction and i
    ```env
    VITE_STRIPE_PUBLISHABLE_KEY=your_stripe_pub_key
    STRIPE_SECRET_KEY=your_stripe_secret_key
-   GEMINI_API_KEY=your_gemini_api_key
+   VITE_GEMINI_API_KEY=your_gemini_api_key
    ```
+
+## API Documentation
+
+The application exposes several internal and external API integrations:
+
+### Backend Endpoints (Express)
+- `GET /api/health`: System health check and timestamp.
+- `GET /api/prices`: Real-time commodity prices (Gold, Silver, Lithium, etc.).
+- `POST /api/notify`: Sends email notifications via SMTP (requires `SMTP_*` env vars).
+- `POST /api/create-checkout-session`: Initializes a Stripe Checkout session for deposits.
+
+### Frontend Integrations
+- **Firebase SDK**: Handles Authentication, Firestore (database), and Storage.
+- **Stripe JS**: Handles client-side payment redirection.
+- **Gemini AI (Google GenAI)**: Powers the "Strategic AI Advisor" in the Investor Portal.
+- **WebSockets**: Real-time price ticker updates (connected to the main server).
 
 4. Set up Firebase:
    Ensure your `firebase-applet-config.json` is correctly populated with your Firebase project credentials.

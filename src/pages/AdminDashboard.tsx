@@ -16,6 +16,8 @@ const AdminDashboard: React.FC = () => {
   const [withdrawalRequests, setWithdrawalRequests] = useState<any[]>([]);
   const [inquiries, setInquiries] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedUser, setSelectedUser] = useState<any | null>(null);
   const [activeTab, setActiveTab] = useState<"kyc" | "withdrawals" | "inquiries" | "users">("kyc");
   const [loading, setLoading] = useState<{ [key: string]: boolean }>({});
   const [adjustAmount, setAdjustAmount] = useState<{ [key: string]: string }>({});
@@ -313,14 +315,30 @@ const AdminDashboard: React.FC = () => {
 
           {activeTab === "users" && (
             <div className="space-y-6">
-              {users.map((u) => (
-                <div key={u.id} className="p-6 bg-stone-900/50 border border-white/5 flex flex-col lg:flex-row justify-between items-center gap-6">
-                  <div className="flex items-center gap-6">
-                    <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-stone-400">
+              <div className="mb-8">
+                <div className="relative">
+                  <input 
+                    type="text"
+                    placeholder="Search users by email or name..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full bg-stone-900 border border-white/10 p-4 pl-12 text-white focus:border-gold outline-none transition-all"
+                  />
+                  <Users className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-500" size={20} />
+                </div>
+              </div>
+
+              {users.filter(u => 
+                u.email?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                u.displayName?.toLowerCase().includes(searchTerm.toLowerCase())
+              ).map((u) => (
+                <div key={u.id} className="p-6 bg-stone-900/50 border border-white/5 flex flex-col lg:flex-row justify-between items-center gap-6 group hover:border-gold/30 transition-all">
+                  <div className="flex items-center gap-6 cursor-pointer" onClick={() => setSelectedUser(u)}>
+                    <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-stone-400 group-hover:text-gold transition-colors">
                       {u.photoURL ? <img src={u.photoURL} className="w-full h-full rounded-full object-cover" referrerPolicy="no-referrer" /> : <User size={24} />}
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-white uppercase tracking-widest">{u.displayName || "No Name"}</div>
+                      <div className="text-sm font-bold text-white uppercase tracking-widest group-hover:text-gold transition-colors">{u.displayName || "No Name"}</div>
                       <div className="text-[10px] text-stone-500">{u.email}</div>
                       <div className="mt-1 flex gap-2">
                         <span className={`text-[8px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest ${u.role === 'admin' ? 'bg-gold text-stone-950' : 'bg-white/10 text-stone-400'}`}>
@@ -472,6 +490,118 @@ const AdminDashboard: React.FC = () => {
           )}
         </div>
       </div>
+
+      <AnimatePresence>
+        {selectedUser && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-stone-950/90 backdrop-blur-md p-6"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              className="glass w-full max-w-2xl p-10 border-gold/20 relative"
+            >
+              <button 
+                onClick={() => setSelectedUser(null)}
+                className="absolute top-6 right-6 text-stone-500 hover:text-white transition-colors"
+              >
+                <X size={24} />
+              </button>
+
+              <div className="flex items-center gap-8 mb-10">
+                <div className="w-24 h-24 bg-white/5 rounded-full flex items-center justify-center text-stone-400 border-2 border-gold/20">
+                  {selectedUser.photoURL ? <img src={selectedUser.photoURL} className="w-full h-full rounded-full object-cover" referrerPolicy="no-referrer" /> : <User size={48} />}
+                </div>
+                <div>
+                  <h2 className="text-3xl italic text-white mb-1">{selectedUser.displayName || "No Name"}</h2>
+                  <p className="text-stone-500 text-sm tracking-widest uppercase font-bold">{selectedUser.email}</p>
+                  <div className="mt-3 flex gap-3">
+                    <span className={`text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-widest ${selectedUser.role === 'admin' ? 'bg-gold text-stone-950' : 'bg-white/10 text-stone-400'}`}>
+                      {selectedUser.role}
+                    </span>
+                    <span className={`text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-widest ${selectedUser.kycStatus === 'approved' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'}`}>
+                      KYC: {selectedUser.kycStatus}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+                <div className="space-y-6">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest text-stone-500 font-bold block mb-2">Financial Standing</span>
+                    <div className="bg-white/5 p-4 border border-white/10">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-xs text-stone-400">Current Balance</span>
+                        <span className="text-lg font-serif text-gold">{formatCurrency(selectedUser.balance || 0)}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs text-stone-400">Referral Code</span>
+                        <span className="text-xs font-bold text-white tracking-widest">{selectedUser.referralCode || "N/A"}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest text-stone-500 font-bold block mb-2">Security & Access</span>
+                    <div className="bg-white/5 p-4 border border-white/10">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-xs text-stone-400">2FA Enabled</span>
+                        <span className={`text-xs font-bold ${selectedUser.twoFactorEnabled ? 'text-green-500' : 'text-stone-500'}`}>{selectedUser.twoFactorEnabled ? 'YES' : 'NO'}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs text-stone-400">Last Login</span>
+                        <span className="text-xs text-white">{selectedUser.lastLoginAt ? formatDate(selectedUser.lastLoginAt.toDate()) : "Never"}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest text-stone-500 font-bold block mb-2">System Information</span>
+                    <div className="bg-white/5 p-4 border border-white/10">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-xs text-stone-400">Account Created</span>
+                        <span className="text-xs text-white">{selectedUser.createdAt ? formatDate(selectedUser.createdAt.toDate()) : "Unknown"}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs text-stone-400">User ID</span>
+                        <span className="text-[8px] text-stone-500 font-mono">{selectedUser.id}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest text-stone-500 font-bold block mb-2">Privacy & Credentials</span>
+                    <div className="bg-red-500/5 p-4 border border-red-500/10">
+                      <div className="flex items-start gap-3">
+                        <AlertCircle size={16} className="text-red-500 mt-0.5 shrink-0" />
+                        <div>
+                          <span className="text-[10px] uppercase tracking-widest text-red-500 font-bold block mb-1">Password Security</span>
+                          <p className="text-[10px] text-stone-500 leading-relaxed italic">
+                            For security reasons, passwords are encrypted and never stored in plain text. They are not accessible to administrators.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button 
+                  onClick={() => setSelectedUser(null)}
+                  className="btn-gold px-12 py-4 text-xs font-bold uppercase tracking-widest"
+                >
+                  Close Profile
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
