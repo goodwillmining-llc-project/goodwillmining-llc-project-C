@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user account information, balances, and security settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "balance": { "type": "number" },
+        "referralCode": { "type": "string" },
+        "referredBy": { "type": "string" },
+        "twoFactorEnabled": { "type": "boolean" },
+        "twoFactorSecret": { "type": "string" },
+        "kycStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "none"] },
+        "idMeVerified": { "type": "boolean" },
+        "notificationPreferences": {
+          "type": "object",
+          "properties": {
+            "priceAlerts": { "type": "boolean" },
+            "transactionConfirmations": { "type": "boolean" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "balance"]
+    },
+    "Investment": {
+      "title": "Investment Transaction",
+      "description": "Records of deposits and withdrawals.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "amount": { "type": "number" },
+        "assetType": { "type": "string", "enum": ["gold", "silver", "lithium", "copper", "platinum"] },
+        "quantity": { "type": "number" },
+        "priceAtPurchase": { "type": "number" },
+        "type": { "type": "string", "enum": ["DEPOSIT", "WITHDRAWAL", "INVESTMENT", "SELL", "ADJUSTMENT"] },
+        "status": { "type": "string", "enum": ["pending", "completed", "rejected"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "amount", "type", "status", "timestamp"]
+    },
+    "Holding": {
+      "title": "Asset Holding",
+      "description": "Represents a specific asset owned by an investor.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "assetType": { "type": "string", "enum": ["gold", "silver", "lithium", "copper", "platinum"] },
+        "quantity": { "type": "number" },
+        "purchasePrice": { "type": "number" },
+        "purchaseDate": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "assetType", "quantity", "purchasePrice", "purchaseDate"]
+    },
+    "KYC": {
+      "title": "KYC Submission",
+      "description": "Document verification data for US citizens including SSN and ID.me status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "ssn": { "type": "string", "description": "Encrypted Social Security Number" },
+        "idType": { "type": "string", "enum": ["passport", "drivers_license", "state_id", "military_id", "green_card"] },
+        "idNumber": { "type": "string" },
+        "idExpiry": { "type": "string", "format": "date" },
+        "addressType": { "type": "string", "enum": ["utility_bill", "bank_statement", "lease_agreement", "property_tax", "insurance"] },
+        "financialStandingType": { "type": "string", "enum": ["pay_stub", "tax_return", "employment_contract"] },
+        "idMeVerified": { "type": "boolean" },
+        "idMeVerifiedAt": { "type": "string", "format": "date-time" },
+        "biometricVerified": { "type": "boolean" },
+        "documents": {
+          "type": "object",
+          "properties": {
+            "identity": { "type": "string" },
+            "address": { "type": "string" },
+            "income": { "type": "string" },
+            "selfie": { "type": "string" }
+          }
+        },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "status", "ssn", "idType", "idNumber", "idExpiry", "addressType", "documents", "submittedAt"]
+    },
+    "Inquiry": {
+      "title": "Contact Inquiry",
+      "description": "Messages from the contact form.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "message", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and account settings."
+    },
+    "/investments/{investmentId}": {
+      "schema": "Investment",
+      "description": "Financial transactions."
+    },
+    "/holdings/{holdingId}": {
+      "schema": "Holding",
+      "description": "Specific asset holdings for investors."
+    },
+    "/kyc/{userId}": {
+      "schema": "KYC",
+      "description": "KYC verification documents."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": "Inquiry",
+      "description": "Contact form submissions."
+    }
+  }
+}

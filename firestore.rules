@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "carlosmarcogps@goodwillminingllccompanyhotmail.org" && request.auth.token.email_verified == true)
+      );
+    }
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidKYC(data) {
+      return data.uid is string &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             data.ssn is string && data.ssn.size() >= 9 &&
+             data.idType in ['passport', 'drivers_license', 'state_id', 'military_id', 'green_card'] &&
+             data.idNumber is string && data.idNumber.size() > 0 &&
+             data.idExpiry is string &&
+             data.addressType in ['utility_bill', 'bank_statement', 'lease_agreement', 'property_tax', 'insurance'] &&
+             data.documents is map &&
+             data.submittedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isOwner(userId) && 
+                      hasOnlyAllowedFields(['uid', 'email', 'displayName', 'photoURL', 'role', 'balance', 'referralCode', 'referredBy', 'twoFactorEnabled', 'twoFactorSecret', 'kycStatus', 'createdAt', 'notificationPreferences']) &&
+                      request.resource.data.role == 'user' &&
+                      request.resource.data.balance == 0;
+      allow update: if isAuthenticated() && (
+                      (isOwner(userId) && 
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'twoFactorEnabled', 'twoFactorSecret', 'referralCode', 'referredBy', 'idMeVerified', 'notificationPreferences']) &&
+                       request.resource.data.role == resource.data.role && 
+                       request.resource.data.balance == resource.data.balance &&
+                       request.resource.data.kycStatus == resource.data.kycStatus &&
+                       request.resource.data.email == resource.data.email &&
+                       request.resource.data.uid == resource.data.uid) ||
+                      isAdmin()
+                    );
+    }
+
+    match /investments/{investmentId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.uid || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.uid && 
+                      hasOnlyAllowedFields(['uid', 'userEmail', 'userName', 'amount', 'type', 'status', 'timestamp', 'assetType', 'quantity', 'priceAtPurchase']) &&
+                      request.resource.data.status == 'pending' &&
+                      request.resource.data.amount > 0;
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /holdings/{holdingId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /kyc/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && 
+                      hasOnlyAllowedFields(['uid', 'status', 'ssn', 'idType', 'idNumber', 'idExpiry', 'addressType', 'financialStandingType', 'idMeVerified', 'idMeVerifiedAt', 'biometricVerified', 'documents', 'submittedAt']) &&
+                      isValidKYC(request.resource.data) &&
+                      request.resource.data.status == 'pending';
+      allow update: if isAdmin();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow read: if isAdmin();
+      allow create: if true; // Public contact form
+    }
+
+    match /blog/{postId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
